@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Management Quiz</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1c2330;--muted:#5d6678;--accent:#1f6feb;--ok:#1a7f4b;--okbg:#e3f6ea;--bad:#c0392b;--badbg:#fbe7e4;--line:#d9dde6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:650px;margin:0 auto;padding:22px 16px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+h1{font-size:1.5rem;margin:0 0 8px}p{color:var(--muted);margin:0 0 14px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit;margin:8px 0 12px}
+button{font:inherit;cursor:pointer}.primary{width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:white;font-weight:700}
+.primary:disabled{opacity:.5;cursor:not-allowed}.top{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;color:var(--muted);margin-bottom:8px}
+.bar{height:7px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:18px}.bar i{display:block;height:100%;background:var(--accent);width:0}
+.tag{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:700}
+h2{font-size:1.12rem;margin:7px 0 16px}.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+.opt:disabled{cursor:default}.opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.opt.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.note{font-size:.9rem;margin:8px 0 14px;color:var(--muted)}.score{font-size:3rem;font-weight:800;color:var(--accent);margin:8px 0}
+.hide{display:none}.status{font-weight:600;margin:12px 0}.small{font-size:.82rem}
+</style>
+</head>
+<body>
+<main>
+<section id="start" class="card">
+  <h1>Business Management Quiz</h1>
+  <p>20 questions from <em>Business Management for Senior High Schools, Year 2</em>: decision making, contracts, insurance, international business and HR.</p>
+  <p class="small">Enter your name. Your name and quiz result will be shared with the quiz owner.</p>
+  <input id="name" placeholder="Enter your name eg.NJANGNABE OBED" maxlength="40" autocomplete="name">
+  <button class="primary" id="go" disabled>Start quiz</button>
+</section>
+
+<section id="quiz" class="card hide">
+  <div class="top"><span id="who"></span><span id="count"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="tag" id="topic"></div>
+  <h2 id="q"></h2>
+  <div id="opts"></div>
+  <div class="note" id="note"></div>
+  <button class="primary hide" id="next">Next</button>
+</section>
+
+<section id="end" class="card hide" style="text-align:center">
+  <h1 id="endTitle"></h1>
+  <div class="score" id="score"></div>
+  <p id="msg"></p>
+  <p id="sent" class="status" aria-live="polite"></p>
+  <button class="primary hide" id="retrySend" style="margin-bottom:10px">Try sending result again</button>
+  <button class="primary" id="again">Try again</button>
+</section>
+</main>
+
+<script>
+/*
+  IMPORTANT:
+  1. Deploy the accompanying Google Apps Script as a Web App.
+  2. Paste its Web App URL below.
+*/
+const GOOGLE_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+const Q=[
+["Decision making","Decisions made by top-level management that focus on long-term goals and broad policies are called:",["Strategic decisions","Operational decisions","Routine decisions","Tactical decisions"],"Strategic decisions are taken by top managers and set the long-term direction."],
+["Decision making","Processing employees’ payroll is an example of which type of decision?",["Programmed decision","Non-programmed decision","Policy decision","Strategic decision"],"Programmed decisions are routine and follow established procedures."],
+["Delegation","Which principle says each employee should receive instructions from, and be accountable to, only one supervisor?",["Unity of command","Scalar principle","Parity of authority and responsibility","Absoluteness of responsibility"],"Unity of command creates a clear line of authority."],
+["Delegation","A manager who delegates a task still keeps ultimate responsibility for it. This is the principle of:",["Absoluteness of responsibility","Trust and confidence","Matching tasks to skills","Unity of command"],"The delegator remains answerable for the work, even when delegated."],
+["Communication","Poor hierarchy structures and bureaucratic processes that limit the flow of information are an example of which barrier?",["Organisational barrier","Physical barrier","Emotional barrier","Language barrier"],"Organisational barriers come from structures, processes and policies."],
+["Law of contract","Which set lists the minimum elements of a legally binding contract?",["Offer, acceptance, consideration, capacity and legality","Offer, price, delivery, payment and tax","Promise, signature, witness, date and place","Agreement, trust, profit, risk and notice"],"These five are the minimum elements the book lists."],
+["Law of contract","Acceptance of an offer must be:",["An unqualified agreement to the terms of the offer","Silent and implied","Changed to suit the offeree","Made before the offer exists"],"Acceptance must mirror the terms of the offer and be communicated."],
+["Law of contract","A contract ends because a flood makes the concert venue unusable and neither party is at fault. This is discharge by:",["Frustration","Breach","Novation","Performance"],"Frustration occurs when an unforeseen event makes performance impossible."],
+["Law of contract","When an original contract is replaced by a new one with the agreement of all parties, it is discharged by:",["Novation","Operation of law","Breach","Frustration"],"Novation replaces the old contract with a new one."],
+["Insurance","Which principle says insurance should restore the insured to their original financial position without letting them profit?",["Indemnity","Subrogation","Contribution","Utmost good faith"],"Indemnity: compensation for the loss, no more."],
+["Insurance","After paying a claim, the insurer gains the right to pursue the third party responsible for the loss. This is:",["Subrogation","Contribution","Proximate cause","Insurable interest"],"Subrogation lets the insurer recover from the negligent party."],
+["Insurance","You can insure your own house against fire but not your neighbour’s because you lack:",["Insurable interest","Utmost good faith","Indemnity","Contribution"],"The insured must suffer a financial loss if the insured event occurs."],
+["Insurance","With two policies covering the same risk, each insurer shares the loss proportionately. This is the principle of:",["Contribution","Indemnity","Loss minimisation","Subrogation"],"Contribution stops the insured from claiming the full amount from each policy."],
+["International business","A person buys the right to operate using another company’s brand and business methods. This approach is:",["Franchising","Joint venture","Wholly owned subsidiary","Acquisition"],"The buyer is the franchisee; the brand owner is the franchisor."],
+["International business","Two or more companies share resources, risks and profits on a project but remain separate businesses. This is a:",["Joint venture","Franchise","Wholly owned subsidiary","Acquisition"],"A joint venture keeps the partners as separate businesses."],
+["International business","A country has a comparative advantage in a good if it can produce it at a lower:",["Opportunity cost","Selling price only","Tax rate","Wage bill"],"The theory was developed by economist David Ricardo."],
+["International business","Which document is issued by a carrier to acknowledge receipt of cargo and gives proof of shipment?",["Bill of lading","Consular invoice","Payroll","Memorandum"],"It also sets out the terms for transporting the goods."],
+["Human resource management","The process of attracting and encouraging potential candidates to apply for vacancies is called:",["Recruitment","Orientation","Collective bargaining","Placement"],"Recruitment builds a pool of qualified applicants."],
+["Human resource management","The outcome of collective bargaining is known as:",["A collective agreement","A bill of lading","A policy decision","A premium"],"It is also called a labour contract and is legally binding."],
+["Human resource management","Collective bargaining is typically carried out between employers and:",["Representatives of employees, usually trade unions","Insurance companies","Customers","Foreign governments"],"Unions negotiate wages, hours, benefits and conditions."]
+];
+
+const $=id=>document.getElementById(id);
+let i=0,score=0,name="",answered=false,missed=[],lastPayload=null;
+$("name").addEventListener("input",()=>$("go").disabled=!$("name").value.trim());
+$("name").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("go").disabled)$("go").click()});
+$("go").onclick=()=>{name=$("name").value.trim();i=0;score=0;missed=[];$("who").textContent=name;show("quiz");render()};
+$("again").onclick=()=>{$("name").value=name;show("start");$("go").disabled=!name};
+$("retrySend").onclick=()=>{if(lastPayload)sendResult(lastPayload)};
+function show(id){["start","quiz","end"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function render(){
+  answered=false;const [t,q,o]=Q[i];
+  $("count").textContent="Question "+(i+1)+" of "+Q.length;
+  $("fill").style.width=(i/Q.length*100)+"%";
+  $("topic").textContent=t;$("q").textContent=q;$("note").textContent="";
+  $("next").classList.add("hide");$("next").textContent=i===Q.length-1?"See results":"Next";
+  const box=$("opts");box.innerHTML="";
+  shuffle(o).forEach(txt=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=txt;
+    b.onclick=()=>pick(b,txt===o[0]);box.appendChild(b);
+  });
+}
+function pick(btn,right){
+  if(answered)return;answered=true;
+  if(right)score++;else missed.push(i+1);
+  const correct=Q[i][2][0];
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;if(b.textContent===correct)b.classList.add("ok");
+  });
+  if(!right)btn.classList.add("bad");
+  $("note").textContent=(right?"Correct. ":"Not quite. ")+Q[i][3];
+  $("next").classList.remove("hide");
+}
+$("next").onclick=()=>{i++;if(i<Q.length)render();else finish()};
+function finish(){
+  show("end");
+  const pct=Math.round(score/Q.length*100);
+  $("endTitle").textContent=(pct>=80?"Well done, ":pct>=50?"Good effort, ":"Keep practising, ")+name+"!";
+  $("score").textContent=score+" / "+Q.length;
+  $("msg").textContent=pct>=80?"Excellent grasp of the material.":pct>=50?"You’re on the right track. Review the topics you missed and try again.":"Revisit the textbook sections and give it another go.";
+  lastPayload={name:name,score:score,total:Q.length,percent:pct,missedQuestions:missed,completedAt:new Date().toISOString()};
+  sendResult(lastPayload);
+}
+async function sendResult(payload){
+  const sent=$("sent"),retry=$("retrySend");
+  retry.classList.add("hide");
+  if(!GOOGLE_SCRIPT_URL.startsWith("https://script.google.com/macros/s/")){
+    sent.textContent="Setup needed: add your Google Apps Script Web App URL to the HTML file.";
+    retry.classList.remove("hide");return;
+  }
+  sent.textContent="Sending your result…";
+  try{
+    // Apps Script web apps accept this no-cors request. The script records the result;
+    // the browser cannot read the response, so this shows a submission notice, not verified delivery.
+    await fetch(GOOGLE_SCRIPT_URL,{
+      method:"POST",mode:"no-cors",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify(payload)
+    });
+    sent.textContent="Your result has been submitted. If it does not appear in the owner's sheet, contact the quiz owner.";
+  }catch(error){
+    sent.textContent="Could not submit right now. Check your internet connection and try again.";
+    retry.classList.remove("hide");
+  }
+}
+</script>
+</body>
+</html>
